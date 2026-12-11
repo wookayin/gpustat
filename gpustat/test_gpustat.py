@@ -628,6 +628,16 @@ class TestGPUStat(object):
 
     # -----------------------------------------------------------------------
 
+    def test_print_formatted_empty_collection(self, capsys):
+        gpustats = gpustat.GPUStatCollection([])
+        fp = StringIO()
+        gpustats.print_formatted(
+            fp=fp, no_color=True, show_header=False, eol_char="|",
+        )
+
+        assert capsys.readouterr().out == ""
+        assert fp.getvalue() == "(No GPUs are available)|"
+
     @pytest.mark.parametrize("nvidia_driver_version",
                              NvidiaDriverMock.INSTANCES, indirect=True)
     def test_new_query_mocked_basic(self, scenario_basic, nvidia_driver_version):
