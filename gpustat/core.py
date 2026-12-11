@@ -858,7 +858,8 @@ class GPUStatCollection(Sequence[GPUStat]):
             fp.write(eol_char)
 
         if len(self.gpus) == 0:
-            print(t_color.yellow("(No GPUs are available)"))
+            fp.write(t_color.yellow("(No GPUs are available)"))
+            fp.write(eol_char)
 
         fp.flush()
 
