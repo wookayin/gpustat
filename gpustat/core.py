@@ -662,10 +662,15 @@ class GPUStatCollection(Sequence[GPUStat]):
                 # A single process might run in both of graphics and compute mode,
                 # However we will display the process only once
                 seen_pids = set()
+                total_process_bytes = 0
                 for nv_process in nv_comp_processes + nv_graphics_processes:
                     if nv_process.pid in seen_pids:
                         continue
                     seen_pids.add(nv_process.pid)
+                    if is_unified_memory:
+                        # NVML can see host PIDs that psutil cannot resolve
+                        # inside a container. Count their allocations too.
+                        total_process_bytes += getattr(nv_process, 'usedGpuMemory', None) or 0
                     try:
                         process = get_process_info(nv_process)
                         processes.append(process)
@@ -683,22 +688,15 @@ class GPUStatCollection(Sequence[GPUStat]):
                         # FileNotFoundError is thrown in different situations.
                         pass
 
+                if is_unified_memory:
+                    # Round only the aggregate. An empty process list means 0 MB.
+                    gpu_info['memory.used'] = total_process_bytes // MB
                 processes_to_resample.extend(processes)
             gpu_info['processes'] = processes
 
             if hasattr(N_backend, 'nvmlDeviceGetHealth'):
                 gpu_info['health'] = safenvml(
                     N_backend.nvmlDeviceGetHealth)(handle)
-
-            # For unified memory systems, calculate used memory from process list
-            # since nvmlDeviceGetMemoryInfo is not supported. An empty list
-            # means no process is using the GPU, so used memory is 0 (not ??).
-            if is_unified_memory and processes is not None:
-                total_process_mem = sum(
-                    p.get('gpu_memory_usage', 0) or 0
-                    for p in processes
-                )
-                gpu_info['memory.used'] = total_process_mem
 
             return gpu_info
 
