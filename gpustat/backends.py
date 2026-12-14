@@ -24,6 +24,12 @@ class Backend:
     def device_count(self):
         return self.api.nvmlDeviceGetCount()
 
+    def device_indices(self):
+        # Some backends report physical IDs, which may have gaps.
+        if hasattr(self.api, 'device_indices'):
+            return self.api.device_indices()
+        return range(self.device_count())
+
 
 _LOADED: Dict[str, Backend] = {}
 

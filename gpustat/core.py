@@ -704,10 +704,8 @@ class GPUStatCollection(Sequence[GPUStat]):
 
         # 1. get the list of gpu and status
         gpu_list = []
-        device_count = N_backend.nvmlDeviceGetCount()
-
         if id is None:
-            gpus_to_query = range(device_count)
+            gpus_to_query = backend.device_indices()
         elif isinstance(id, str):
             gpus_to_query = [int(i) for i in id.split(',')]
         elif isinstance(id, Sequence):

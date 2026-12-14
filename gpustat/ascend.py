@@ -187,6 +187,11 @@ def nvmlDeviceGetCount():
     return len(getattr(_state, "devices", []))
 
 
+def device_indices():
+    """Return the physical IDs present in the current npu-smi snapshot."""
+    return [device["index"] for device in getattr(_state, "devices", [])]
+
+
 def nvmlDeviceGetHandleByIndex(index):
     for device in getattr(_state, "devices", []):
         if device["index"] == index:
