@@ -376,6 +376,8 @@ class GPUStat:
             if show_power is True or 'limit' in show_power:
                 _write(" / ")
                 _write(rjustify(safe_self.power_limit, 3), ' W', color='CPowL')
+            else:
+                _write(' W', color='CPowU')
 
         # Memory
         _write(" | ")

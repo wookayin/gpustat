@@ -943,6 +943,20 @@ class TestGPUStat(object):
         with pytest.raises(AssertionError):
             capture_output('gpustat', '--unrecognized-args-in-test')
 
+    @pytest.mark.parametrize("show_power, expected", [
+        ('draw', ',  125 W |'),
+        ('draw,limit', ',  125 / 250 W |'),
+        ('limit', ',  125 / 250 W |'),
+    ])
+    def test_show_power_unit(self, scenario_basic, show_power, expected):
+        """The power column ends with its unit, with or without the limit."""
+        fp = StringIO()
+        gpustats = gpustat.new_query()
+        gpustats.print_formatted(fp=fp, show_header=False, no_color=True,
+                                 show_power=show_power)
+        line = remove_ansi_codes(fp.getvalue()).splitlines()[0]
+        assert expected in line, line
+
     @pytest.mark.skipif(sys.platform == 'win32', reason="Do not run on Windows")
     def test_no_TERM(self, scenario_basic, monkeypatch):
         """--color should work well even when executed without TERM,
