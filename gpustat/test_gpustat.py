@@ -755,6 +755,31 @@ class TestGPUStat(object):
         assert g.memory_free == 131072 - 61
         assert g.temperature == 54
 
+    def test_unified_memory_hidden_pid(self, scenario_unified_memory):
+        """NVML can see host PIDs that psutil cannot see in a container."""
+        hidden = types.SimpleNamespace(pid=91234, usedGpuMemory=256*MB)
+        shared = types.SimpleNamespace(pid=2955, usedGpuMemory=43*MB)
+        when(pynvml).nvmlDeviceGetComputeRunningProcesses(
+            mock_gpu_handles[0]).thenReturn([hidden, shared])
+
+        g = gpustat.new_query()[0]
+        # PID 2955 is also listed by the graphics query; count it only once.
+        assert [p['pid'] for p in g.processes] == [2955, 3289]
+        assert g.memory_used == 256 + 43 + 18
+        assert g.memory_free == 131072 - (256 + 43 + 18)
+
+    def test_unified_memory_round_once(self, scenario_unified_memory):
+        """Fractional MB from distinct processes should contribute to the total."""
+        when(pynvml).nvmlDeviceGetGraphicsRunningProcesses(
+            mock_gpu_handles[0]).thenReturn([
+                types.SimpleNamespace(pid=2955, usedGpuMemory=MB + MB//2),
+                types.SimpleNamespace(pid=3289, usedGpuMemory=MB + MB//2),
+            ])
+
+        g = gpustat.new_query()[0]
+        assert g.memory_used == 3
+        assert [p['gpu_memory_usage'] for p in g.processes] == [1, 1]
+
     def test_unified_memory_idle(self, scenario_unified_memory_idle):
         """An idle unified memory GPU (no processes) should report 0 MB used,
         not '??', since the (empty) process list is still known."""
