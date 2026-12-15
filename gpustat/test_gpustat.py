@@ -190,7 +190,8 @@ def _configure_mock(N=pynvml,
         p.username = lambda: username
         p.cmdline = lambda: [cmdline]
         p.cpu_percent = lambda: cpuutil
-        p.memory_percent = lambda: memutil
+        p.memory_info = lambda: types.SimpleNamespace(
+            rss=round(memutil / 100 * 8 * 1024 * MB))
         p.pid = pid
         return p
 
@@ -345,7 +346,8 @@ def _configure_mock_unified_memory(N=pynvml, idle=False,
         p.username = lambda: username
         p.cmdline = lambda: [cmdline]
         p.cpu_percent = lambda: cpuutil
-        p.memory_percent = lambda: memutil
+        p.memory_info = lambda: types.SimpleNamespace(
+            rss=round(memutil / 100 * 128 * 1024 * MB))
         p.pid = pid
         return p
 

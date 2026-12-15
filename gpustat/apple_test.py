@@ -92,8 +92,8 @@ class FakeProcess:
     def cpu_percent(self):
         return 3.0
 
-    def memory_percent(self):
-        return 1.0
+    def memory_info(self):
+        return SimpleNamespace(rss=256 * MB)
 
 
 def test_query():
