@@ -175,6 +175,22 @@ def test_collection_uses_shared_backend_pipeline(monkeypatch):
     assert stats[0].entry["health"] == "OK"
 
 
+def test_collection_keeps_noncontiguous_npu_ids(monkeypatch):
+    devices, driver_version = _parsed_devices()
+    for device, index in zip(devices, (1, 3)):
+        device["index"] = index
+        device["processes"] = []
+    monkeypatch.setattr(
+        ascend, "query", lambda ids=None: (devices, driver_version))
+
+    stats = GPUStatCollection.new_query(backend="ascend")
+    assert [(gpu.index, gpu.memory_used) for gpu in stats] == [
+        (1, 35738), (3, 35761)]
+
+    selected = GPUStatCollection.new_query(backend="ascend", id="3,1")
+    assert [gpu.index for gpu in selected] == [3, 1]
+
+
 def test_shared_pipeline_enriches_ascend_processes(monkeypatch):
     devices, driver_version = _parsed_devices()
     sleep_calls = []
