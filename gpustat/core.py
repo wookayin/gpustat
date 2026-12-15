@@ -574,9 +574,7 @@ class GPUStatCollection(Sequence[GPUStat]):
 
                 process['cpu_percent'] = safepcall(ps_process.cpu_percent, 0.0)
                 process['cpu_memory_usage'] = safepcall(
-                    lambda: round((ps_process.memory_percent() / 100.0) *
-                                  psutil.virtual_memory().total),
-                    0.0)
+                    lambda: ps_process.memory_info().rss, 0.0)
                 return process
 
             def safenvml(fn):

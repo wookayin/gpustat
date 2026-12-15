@@ -211,15 +211,15 @@ def test_shared_pipeline_enriches_ascend_processes(monkeypatch):
             self.cpu_percent_calls += 1
             return 12.5 * self.cpu_percent_calls
 
-        def memory_percent(self):
-            return 25.0
+        def memory_info(self):
+            return SimpleNamespace(rss=256)
 
     monkeypatch.setattr(
         ascend, "query", lambda ids=None: (devices, driver_version))
     monkeypatch.setattr(core.psutil, "Process", Process)
     monkeypatch.setattr(
         core.psutil, "virtual_memory",
-        lambda: SimpleNamespace(total=1024),
+        lambda: pytest.fail("process RSS needs no system memory query"),
     )
     monkeypatch.setattr(core.time, "sleep", sleep_calls.append)
 
@@ -278,7 +278,7 @@ def test_shared_pipeline_uses_backend_command_for_empty_cmdline(monkeypatch):
         username=lambda: "alice",
         cmdline=lambda: [],
         cpu_percent=lambda: 0.0,
-        memory_percent=lambda: 0.0,
+        memory_info=lambda: SimpleNamespace(rss=0),
     )
     monkeypatch.setattr(
         ascend, "query", lambda ids=None: (devices, driver_version))
