@@ -60,7 +60,8 @@ def print_gpustat(*, id=None, json=False, debug=False, **kwargs):
     try:
         backend = kwargs.pop('backend', 'auto')
         gpu_stats = GPUStatCollection.new_query(
-            debug=debug, id=id, backend=backend)
+            debug=debug, id=id, backend=backend,
+            include_processes=json or not kwargs.get('no_processes'))
     except Exception as e:
         sys.stderr.write('Error on querying accelerator devices. '
                          'Use --debug flag to see more details.\n')

@@ -873,6 +873,27 @@ class TestGPUStat(object):
         sys.argv = ['gpustat']
         gpustat.main()
 
+    def test_no_processes_skips_queries(self, scenario_basic):
+        from mockito import verify
+
+        s = self.capture_output('gpustat', '--no-processes', '--no-header', '--no-color')
+        assert s.rstrip() == MOCK_EXPECTED_OUTPUT_NO_PROCESSES.rstrip()
+        verify(pynvml, times=0).nvmlDeviceGetComputeRunningProcesses(...)
+        verify(pynvml, times=0).nvmlDeviceGetGraphicsRunningProcesses(...)
+
+    def test_no_processes_unified_memory(self, scenario_unified_memory, monkeypatch):
+        sleeps = []
+        monkeypatch.setattr(gpustat.core.time, 'sleep', sleeps.append)
+        s = self.capture_output('gpustat', '--no-processes', '--no-color')
+        assert '61 / 131072 MB' in s
+        assert 'gdm' not in s
+        assert not sleeps
+
+    def test_no_processes_still_includes_json_details(self, scenario_basic):
+        import json
+        s = self.capture_output('gpustat', '--no-processes', '--json')
+        assert json.loads(s)['gpus'][0]['processes'][0]['username'] == 'user1'
+
     def test_args_commandline(self, scenario_basic):
         """Tests the end gpustat CLI."""
         capture_output = self.capture_output
