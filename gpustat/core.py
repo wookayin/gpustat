@@ -494,16 +494,17 @@ class GPUStatCollection(Sequence[GPUStat]):
 
     @staticmethod
     def new_query(debug=False, id=None,
-                  backend='auto') -> 'GPUStatCollection':
-        """Query accelerator information using the selected backend."""
+                  backend='auto', *, include_processes=True) -> 'GPUStatCollection':
+        """Query accelerator information, optionally omitting process details."""
         selected_backend = detect_backend() if backend == 'auto' \
             else get_backend(backend)
         return GPUStatCollection._new_query_backend(
-            backend=selected_backend, debug=debug, id=id)
+            backend=selected_backend, debug=debug, id=id,
+            include_processes=include_processes)
 
     @staticmethod
     def _new_query_backend(
-            backend, debug=False, id=None) -> 'GPUStatCollection':
+            backend, debug=False, id=None, *, include_processes=True) -> 'GPUStatCollection':
         """Query a registered accelerator backend."""
         N_backend = backend.api
 
@@ -649,11 +650,14 @@ class GPUStatCollection(Sequence[GPUStat]):
                 N_backend.nvmlDeviceGetEnforcedPowerLimit)(handle)
             gpu_info['enforced.power.limit'] = power_limit // 1000 if power_limit is not None else None
 
-            # Processes
-            nv_comp_processes = safenvml(
-                N_backend.nvmlDeviceGetComputeRunningProcesses)(handle)
-            nv_graphics_processes = safenvml(
-                N_backend.nvmlDeviceGetGraphicsRunningProcesses)(handle)
+            # Unified memory still needs the device's per-process allocations
+            # to estimate total usage, even when process details are hidden.
+            nv_comp_processes = nv_graphics_processes = None
+            if include_processes or is_unified_memory:
+                nv_comp_processes = safenvml(
+                    N_backend.nvmlDeviceGetComputeRunningProcesses)(handle)
+                nv_graphics_processes = safenvml(
+                    N_backend.nvmlDeviceGetGraphicsRunningProcesses)(handle)
 
             if nv_comp_processes is None and nv_graphics_processes is None:
                 processes = None
@@ -673,6 +677,8 @@ class GPUStatCollection(Sequence[GPUStat]):
                         # NVML can see host PIDs that psutil cannot resolve
                         # inside a container. Count their allocations too.
                         total_process_bytes += getattr(nv_process, 'usedGpuMemory', None) or 0
+                    if not include_processes:
+                        continue
                     try:
                         process = get_process_info(nv_process)
                         processes.append(process)
@@ -694,7 +700,7 @@ class GPUStatCollection(Sequence[GPUStat]):
                     # Round only the aggregate. An empty process list means 0 MB.
                     gpu_info['memory.used'] = total_process_bytes // MB
                 processes_to_resample.extend(processes)
-            gpu_info['processes'] = processes
+            gpu_info['processes'] = processes if include_processes else None
 
             if hasattr(N_backend, 'nvmlDeviceGetHealth'):
                 gpu_info['health'] = safenvml(
