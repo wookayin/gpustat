@@ -93,14 +93,15 @@ def loop_gpustat(interval=1.0, **kwargs):
     with term.fullscreen():
         while 1:
             try:
-                query_start = time.time()
+                # Refresh cadence should not change when the system clock jumps.
+                query_start = time.monotonic()
 
                 # Move cursor to (0, 0) but do not restore original cursor loc
                 print(term.move(0, 0), end='')
                 print_gpustat(eol_char=term.clear_eol + os.linesep, **kwargs)
                 print(term.clear_eos, end='')
 
-                query_duration = time.time() - query_start
+                query_duration = time.monotonic() - query_start
                 sleep_duration = interval - query_duration
                 if sleep_duration > 0:
                     time.sleep(sleep_duration)

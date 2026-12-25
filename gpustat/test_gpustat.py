@@ -873,6 +873,31 @@ class TestGPUStat(object):
         sys.argv = ['gpustat']
         gpustat.main()
 
+    @pytest.mark.parametrize('wall_clock_after_query', [940.25, 1060.25])
+    def test_watch_interval_ignores_wall_clock_jumps(
+            self, monkeypatch, wall_clock_after_query):
+        from gpustat import cli
+
+        wall_clock = iter((1000.0, wall_clock_after_query, 1001.0))
+        elapsed_clock = iter((10.0, 10.25, 11.0))
+        sleeps = []
+        queried = []
+
+        def print_one_sample(**kwargs):
+            if queried:
+                raise KeyboardInterrupt
+            queried.append(True)
+
+        monkeypatch.setattr(cli, 'time', types.SimpleNamespace(
+            time=lambda: next(wall_clock),
+            monotonic=lambda: next(elapsed_clock),
+            sleep=sleeps.append,
+        ))
+        monkeypatch.setattr(cli, 'print_gpustat', print_one_sample)
+
+        assert cli.loop_gpustat(interval=1.0) == 0
+        assert sleeps == [0.75]
+
     def test_args_commandline(self, scenario_basic):
         """Tests the end gpustat CLI."""
         capture_output = self.capture_output
