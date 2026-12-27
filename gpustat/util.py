@@ -2,7 +2,6 @@
 
 import collections
 import os.path
-import subprocess
 import sys
 import traceback
 from typing import Callable, Tuple, Type, TypeVar, Union
@@ -105,8 +104,10 @@ class DebugHelper:
 
 
 def has_AMD():
+    """Return whether the AMD backend can enumerate an accelerator."""
     try:
-        subprocess.check_output('rocm-smi')
-        return True
+        from gpustat import rocml
+
+        return rocml.nvmlDeviceGetCount() > 0
     except Exception:
         return False
