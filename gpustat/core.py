@@ -399,8 +399,9 @@ class GPUStat:
             if show_cmd:
                 if r:
                     r += ':'
+                command = _repr(p.get('command', p['pid']), '--')
                 r += "{C1}{}{C0}".format(
-                    _repr(p.get('command', p['pid']), '--'), **colors
+                    util.remove_control_chars(command), **colors
                 )
 
             if show_pid:

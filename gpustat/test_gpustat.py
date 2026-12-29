@@ -638,6 +638,28 @@ class TestGPUStat(object):
         assert capsys.readouterr().out == ""
         assert fp.getvalue() == "(No GPUs are available)|"
 
+    def test_print_multiline_command_on_one_line(self):
+        process = {
+            'pid': 1234, 'username': 'user', 'command': 'py\nthon',
+            'full_command': ['python', '-c', 'import time\ntime.sleep(9)'],
+            'cpu_percent': 0.0, 'cpu_memory_usage': 0,
+            'gpu_memory_usage': 100,
+        }
+        g = gpustat.GPUStat({
+            'index': 0, 'name': 'GPU', 'uuid': 'GPU-0',
+            'temperature.gpu': 40, 'fan.speed': 0, 'utilization.gpu': 0,
+            'power.draw': 10, 'enforced.power.limit': 100,
+            'memory.used': 100, 'memory.total': 1000,
+            'processes': [process],
+        })
+        fp = StringIO()
+        g.print_to(fp, show_cmd=True, show_full_cmd=True, eol_char='\n')
+
+        lines = remove_ansi_codes(fp.getvalue()).split('\n')
+        assert len(lines) == 2, lines
+        assert 'py thon(100M)' in lines[0]
+        assert lines[1].endswith('python -c import time time.sleep(9)')
+
     @pytest.mark.parametrize("nvidia_driver_version",
                              NvidiaDriverMock.INSTANCES, indirect=True)
     def test_new_query_mocked_basic(self, scenario_basic, nvidia_driver_version):

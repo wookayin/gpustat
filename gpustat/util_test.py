@@ -25,5 +25,11 @@ def test_safecall():
                          exc_types=(FileNotFoundError, OSError)) == -1
 
 
+def test_prettify_commandline_control_characters():
+    pretty = util.prettify_commandline(
+        ['/usr/bin/py\tthon', '-c', 'import time\r\ntime.sleep(9)', '\x1b[2J'])
+    assert pretty == '/usr/bin/py thon -c import time  time.sleep(9)  [2J'
+
+
 if __name__ == '__main__':
     sys.exit(pytest.main(["-s", "-v"] + sys.argv))
