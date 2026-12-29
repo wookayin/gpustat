@@ -41,3 +41,21 @@ def test_rejects_unknown_backend():
         GPUStatCollection.new_query(backend="tpu")
     with pytest.raises(ValueError, match="Unknown backend: tpu"):
         core.gpu_count(backend="tpu")
+
+
+def test_cli_explains_missing_nvml_library(monkeypatch, capsys):
+    from gpustat import cli
+
+    def raise_library_not_found(*args, **kwargs):
+        raise pynvml.NVMLError_LibraryNotFound()
+
+    monkeypatch.setattr(
+        GPUStatCollection, "new_query", raise_library_not_found)
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.print_gpustat()
+
+    assert exc_info.value.code == 1
+    err = capsys.readouterr().err
+    assert "NVML Shared Library Not Found" in err
+    assert "probably has no supported GPU" in err

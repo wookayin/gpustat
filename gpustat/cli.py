@@ -55,6 +55,12 @@ def get_complete_for_one_or_zero(input):
     return output
 
 
+def _is_nvml_library_missing(error):
+    '''Whether the error means that the NVML shared library is not installed.'''
+    # pynvml raises NVMLError_LibraryNotFound ("NVML Shared Library Not Found")
+    return type(error).__name__ == 'NVMLError_LibraryNotFound'
+
+
 def print_gpustat(*, id=None, json=False, debug=False, **kwargs):
     '''Display the GPU query results into standard output.'''
     try:
@@ -66,6 +72,10 @@ def print_gpustat(*, id=None, json=False, debug=False, **kwargs):
                          'Use --debug flag to see more details.\n')
         term = Terminal(stream=sys.stderr)
         sys.stderr.write(term.red(str(e)) + '\n')
+        if _is_nvml_library_missing(e):
+            sys.stderr.write(
+                'No NVIDIA driver (NVML library) was found. '
+                'This machine probably has no supported GPU.\n')
 
         if debug:
             sys.stderr.write('\n')
