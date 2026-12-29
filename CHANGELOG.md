@@ -7,6 +7,7 @@ Changelog for `gpustat`
 - Internal refactoring for display and formatting
 - Add a registry-based accelerator backend interface for NVIDIA, AMD, and Ascend.
 - Add experimental Apple Silicon GPU support on macOS: utilization, memory, temperature, and GPU processes without root privileges (#187).
+- Explain on stderr that no NVIDIA driver (NVML library) was found when running on a machine without a GPU (#199)
 - Improve CI and release workflow
 - Add test coverage for Python 3.13 through 3.15 prerelease builds.
 
