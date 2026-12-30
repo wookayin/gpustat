@@ -12,6 +12,7 @@ import shlex
 import sys
 import types
 from collections import namedtuple
+from contextlib import contextmanager
 from io import StringIO
 from typing import Any
 
@@ -1005,6 +1006,38 @@ class TestGPUStat(object):
 
         assert '\x1b[36m' in s, "should contain cyan color code"
         assert '\x0f' not in s, "Extra \\x0f found (see issue #32)"
+
+    def test_watch_error_after_fullscreen(self, monkeypatch, capsys):
+        """An error in the watch mode should not be written on the alternate
+        screen, which is discarded when gpustat exits."""
+        from gpustat import cli
+        results = [gpustat.GPUStatCollection([])]
+        stderr_in_fullscreen = []
+
+        def new_query(**kwargs):
+            if results:
+                sys.stderr.write('from an earlier refresh')
+                return results.pop()
+            raise RuntimeError('GPU is lost')
+
+        @contextmanager
+        def fullscreen(self):
+            try:
+                yield
+            finally:
+                stderr_in_fullscreen.append(capsys.readouterr().err)
+
+        monkeypatch.setattr(gpustat.GPUStatCollection, 'new_query', new_query)
+        monkeypatch.setattr(cli.Terminal, 'fullscreen', fullscreen)
+
+        with pytest.raises(SystemExit) as e:
+            cli.loop_gpustat(interval=0)
+
+        assert e.value.code == 1
+        assert stderr_in_fullscreen == ['']
+        err = capsys.readouterr().err
+        assert 'GPU is lost' in err
+        assert 'from an earlier refresh' not in err
 
     def test_json_mocked(self, scenario_basic):
         gpustats = gpustat.new_query()

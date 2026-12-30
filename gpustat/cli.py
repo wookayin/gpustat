@@ -1,9 +1,10 @@
 """gpustat CLI."""
 
+import io
 import os
 import sys
 import time
-from contextlib import suppress
+from contextlib import contextmanager, redirect_stderr, suppress
 
 from blessed import Terminal
 
@@ -87,16 +88,35 @@ def print_gpustat(*, id=None, json=False, debug=False, **kwargs):
         gpu_stats.print_formatted(sys.stdout, **kwargs)
 
 
+@contextmanager
+def _fullscreen(term):
+    '''Enter fullscreen, and write stderr only after leaving it.
+
+    The terminal discards what is written on the alternate screen.
+    Yields the buffer which collects stderr.
+    '''
+    errors = io.StringIO()
+    try:
+        with term.fullscreen(), redirect_stderr(errors):
+            yield errors
+    finally:
+        sys.stderr.write(errors.getvalue())
+        sys.stderr.flush()
+
+
 def loop_gpustat(interval=1.0, **kwargs):
     term = Terminal()
 
-    with term.fullscreen():
+    with _fullscreen(term) as errors:
         while 1:
             try:
                 query_start = time.time()
 
                 # Move cursor to (0, 0) but do not restore original cursor loc
                 print(term.move(0, 0), end='')
+                # Keep stderr of the last refresh only (--debug writes each time)
+                errors.seek(0)
+                errors.truncate()
                 print_gpustat(eol_char=term.clear_eol + os.linesep, **kwargs)
                 print(term.clear_eos, end='')
 
