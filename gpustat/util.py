@@ -2,6 +2,7 @@
 
 import collections
 import os.path
+import re
 import subprocess
 import sys
 import traceback
@@ -24,6 +25,14 @@ def bytes2human(in_bytes):
     return "%d%s" % (result, suffixes[suffix])
 
 
+def remove_control_chars(text):
+    '''
+    Replace control characters (newline, tab, ESC, etc.) with spaces, so that
+    process arguments cannot break the layout or control the terminal.
+    '''
+    return re.sub(r'[\x00-\x1f\x7f-\x9f]', ' ', str(text))
+
+
 def prettify_commandline(cmdline, color_command='', color_text=''):
     '''
     Prettify and colorize a full command-line (given as list of strings),
@@ -31,8 +40,9 @@ def prettify_commandline(cmdline, color_command='', color_text=''):
     '''
     # cmdline: Iterable[str]
     if isinstance(cmdline, str):
-        return cmdline
+        return remove_control_chars(cmdline)
     assert cmdline
+    cmdline = [remove_control_chars(arg) for arg in cmdline]
 
     command_p, command_b = os.path.split(cmdline[0])
     s = color_text + os.path.join(command_p,

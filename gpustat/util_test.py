@@ -1,3 +1,4 @@
+import os
 import sys
 import pytest
 
@@ -23,6 +24,13 @@ def test_safecall():
                          exc_types=FileNotFoundError) == -1
     assert util.safecall(_error, error_value=-1,
                          exc_types=(FileNotFoundError, OSError)) == -1
+
+
+def test_prettify_commandline_control_characters():
+    pretty = util.prettify_commandline(
+        ['/usr/bin/py\tthon', '-c', 'import time\r\ntime.sleep(9)', '\x1b[2J'])
+    command = os.path.join(os.path.dirname('/usr/bin/py thon'), 'py thon')
+    assert pretty == command + ' -c import time  time.sleep(9)  [2J'
 
 
 if __name__ == '__main__':
