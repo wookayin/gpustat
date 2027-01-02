@@ -668,6 +668,28 @@ class TestGPUStat(object):
         assert g.utilization == 76
         assert g.processes and g.processes[0]['pid'] == 48448
 
+    @pytest.mark.parametrize("allocated, expected, display", [
+        (0, 0, "0M"),
+        (1, 0, "0M"),
+        (None, None, "?M"),
+    ])
+    def test_process_memory_zero_is_known(self, scenario_basic, allocated, expected, display):
+        """Distinguish a reported zero allocation from unavailable memory."""
+        import json
+
+        process = types.SimpleNamespace(pid=48448, usedGpuMemory=allocated)
+        when(pynvml).nvmlDeviceGetComputeRunningProcesses(
+            mock_gpu_handles[0]).thenReturn([process])
+        when(pynvml).nvmlDeviceGetGraphicsRunningProcesses(
+            mock_gpu_handles[0]).thenReturn([])
+
+        result = json.loads(self.capture_output('gpustat', '--backend', 'nvidia', '--json'))
+        assert result['gpus'][0]['processes'][0]['gpu_memory_usage'] == expected
+
+        formatted = self.capture_output('gpustat', '--backend', 'nvidia',
+                                        '--no-color', '--no-header')
+        assert f'user1({display})' in formatted
+
     def test_new_query_mocked_nonexistent_pid(self, scenario_nonexistent_pid):
         """
         Test a case where nvidia query returns non-existent pids (see #16, #18)

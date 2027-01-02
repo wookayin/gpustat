@@ -538,7 +538,7 @@ class GPUStatCollection(Sequence[GPUStat]):
                 if hasattr(nv_process, 'usedGpuMemory'):
                     process['gpu_memory_usage'] = \
                         nv_process.usedGpuMemory // MB \
-                        if nv_process.usedGpuMemory else None
+                        if nv_process.usedGpuMemory is not None else None
 
                 try:
                     if nv_process.pid not in GPUStatCollection.global_processes:
